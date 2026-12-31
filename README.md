@@ -12,9 +12,16 @@ Cloudflare Workers + D1 のブログ。Go で書き、[syumai/workers-go](https:
 - `apps/*/main.go`: Wasm のエントリポイント。D1 を開いてハンドラを起動するだけ
 - `apps/*/web`: HTTP ハンドラ、HTML テンプレート、CSS
 - `internal/post`: 記事のモデルと D1 への読み書き
+- `internal/markdown`: Markdown から HTML への変換
 - `migrations`: D1 のスキーマ
 - `apps/*/cloudflare.config.ts`: Worker の設定
 - `vite-plugin-go.ts`: `cf dev` / `cf build` から Go のビルドを呼ぶ Vite プラグイン
+
+## 記事の本文
+
+本文は Markdown（GitHub Flavored Markdown）で書く。改行はそのまま改行になり、生の HTML は取り除かれる。
+
+HTML への変換は管理サイトで保存するときに行い、D1 の `body_html` に入れる。公開サイトは変換せずに表示するだけなので、変換の設定を変えたときは記事を保存し直す。
 
 ## 必要なもの
 

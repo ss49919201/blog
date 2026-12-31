@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/ss49919201/blog/internal/markdown"
 	"github.com/ss49919201/blog/internal/post"
 )
 
@@ -31,8 +32,8 @@ var templates = template.Must(template.New("").Funcs(template.FuncMap{
 type Store interface {
 	List(ctx context.Context) ([]post.Post, error)
 	Get(ctx context.Context, id string) (post.Post, error)
-	Create(ctx context.Context, in post.Input) (string, error)
-	Update(ctx context.Context, id string, in post.Input) error
+	Create(ctx context.Context, in post.Input, bodyHTML string) (string, error)
+	Update(ctx context.Context, id string, in post.Input, bodyHTML string) error
 	Delete(ctx context.Context, id string) error
 }
 
@@ -86,7 +87,12 @@ func (h *handler) create(w http.ResponseWriter, r *http.Request) {
 		render(w, http.StatusBadRequest, "new", formData{Action: "/posts", Input: in, Errors: errs})
 		return
 	}
-	id, err := h.store.Create(r.Context(), in)
+	bodyHTML, err := markdown.ToHTML(in.Body)
+	if err != nil {
+		handleError(w, r, err)
+		return
+	}
+	id, err := h.store.Create(r.Context(), in, bodyHTML)
 	if err != nil {
 		handleError(w, r, err)
 		return
@@ -117,7 +123,12 @@ func (h *handler) update(w http.ResponseWriter, r *http.Request) {
 		render(w, http.StatusBadRequest, "edit", formData{Action: postPath(id), Input: in, Errors: errs})
 		return
 	}
-	if err := h.store.Update(r.Context(), id, in); err != nil {
+	bodyHTML, err := markdown.ToHTML(in.Body)
+	if err != nil {
+		handleError(w, r, err)
+		return
+	}
+	if err := h.store.Update(r.Context(), id, in, bodyHTML); err != nil {
 		handleError(w, r, err)
 		return
 	}
