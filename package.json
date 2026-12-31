@@ -1,16 +1,17 @@
 {
 	"name": "blog",
-	"type": "module",
+	"private": true,
 	"scripts": {
-		"dev": "wrangler dev",
-		"deploy": "wrangler deploy --minify",
-		"cf-typegen": "wrangler types --env-interface CloudflareBindings"
-	},
-	"dependencies": {
-		"hono": "^4.13.16"
+		"build:app": "./scripts/build.sh app",
+		"build:admin": "./scripts/build.sh admin",
+		"dev:app": "wrangler dev -c apps/app/wrangler.jsonc --persist-to .wrangler/state",
+		"dev:admin": "wrangler dev -c apps/admin/wrangler.jsonc --persist-to .wrangler/state --port 8788 --inspector-port 9230",
+		"db:migrate:local": "wrangler d1 migrations apply blog -c apps/admin/wrangler.jsonc --local --persist-to .wrangler/state",
+		"db:migrate:remote": "wrangler d1 migrations apply blog -c apps/admin/wrangler.jsonc --remote",
+		"deploy:app": "wrangler deploy -c apps/app/wrangler.jsonc",
+		"deploy:admin": "wrangler deploy -c apps/admin/wrangler.jsonc"
 	},
 	"devDependencies": {
-		"@types/node": "^26.6.6",
 		"wrangler": "^4.164.0"
 	}
 }

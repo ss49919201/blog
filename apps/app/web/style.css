@@ -1,6 +1,5 @@
-// Claude Code のダークテーマ風スタイル。
-// 外部ライブラリを使わず、CSS 変数 + Flexbox/Grid だけで組む。
-export const styles = `
+/* Claude Code のダークテーマ風スタイル。
+   外部ライブラリを使わず、CSS 変数 + Flexbox/Grid だけで組む。 */
 :root {
   color-scheme: dark;
   --bg: #1f1e1d;
@@ -90,6 +89,8 @@ article header time::before { content: "⎿  "; }
 }
 .body > :first-child { margin-top: 0; }
 .body > :last-child { margin-bottom: 0; }
+/* textarea で入力した改行をそのまま表示する */
+.body p { white-space: pre-wrap; }
 .body code {
   font-family: var(--mono);
   background: var(--bg);
@@ -109,4 +110,3 @@ footer {
 }
 .back { color: var(--dim); }
 .back:hover { color: var(--accent); }
-`;
