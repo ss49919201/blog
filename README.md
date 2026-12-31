@@ -13,28 +13,33 @@ Cloudflare Workers + D1 のブログ。Go で書き、[syumai/workers-go](https:
 - `apps/*/web`: HTTP ハンドラ、HTML テンプレート、CSS
 - `internal/post`: 記事のモデルと D1 への読み書き
 - `migrations`: D1 のスキーマ
+- `apps/*/cloudflare.config.ts`: Worker の設定
+- `vite-plugin-go.ts`: `cf dev` / `cf build` から Go のビルドを呼ぶ Vite プラグイン
 
 ## 必要なもの
 
 - Go 1.27 以降
-- Node.js と pnpm（wrangler の実行に使う）
+- Node.js 22.19 以降と pnpm（Cloudflare の CLI [`cf`](https://github.com/cloudflare/cf) の実行に使う）
 
 ## 初回セットアップ
 
 ```sh
 pnpm install
-pnpm wrangler d1 create blog   # 出力された database_id を apps/*/wrangler.jsonc の両方に書く
+pnpm cf auth login
+pnpm cf d1 create --name blog   # 出力された uuid を package.json の config.databaseId に書く
 ```
 
 ## ローカル開発
 
-2 つのサイトは `.wrangler/state` の D1 を共有するので、管理サイトで書いた記事がそのまま公開サイトに出る。
+2 つのサイトは `.cloudflare/state` の D1 を共有するので、管理サイトで書いた記事がそのまま公開サイトに出る。
 
 ```sh
 pnpm db:migrate:local
 pnpm dev:app     # http://localhost:8787
 pnpm dev:admin   # http://localhost:8788
 ```
+
+Go・テンプレート・CSS を変更すると自動でビルドし直す。
 
 ## テスト
 
@@ -46,7 +51,7 @@ go test ./...
 
 ## デプロイ
 
-Go のビルドは wrangler が `scripts/build.sh` を呼んで行う。
+Go のビルドは `cf deploy` の中で行われる。
 
 ```sh
 pnpm db:migrate:remote

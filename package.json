@@ -1,17 +1,19 @@
 {
 	"name": "blog",
 	"private": true,
+	"type": "module",
+	"config": {
+		"databaseId": "00000000-0000-4000-8000-000000000000"
+	},
 	"scripts": {
-		"build:app": "./scripts/build.sh app",
-		"build:admin": "./scripts/build.sh admin",
-		"dev:app": "wrangler dev -c apps/app/wrangler.jsonc --persist-to .wrangler/state",
-		"dev:admin": "wrangler dev -c apps/admin/wrangler.jsonc --persist-to .wrangler/state --port 8788 --inspector-port 9230",
-		"db:migrate:local": "wrangler d1 migrations apply blog -c apps/admin/wrangler.jsonc --local --persist-to .wrangler/state",
-		"db:migrate:remote": "wrangler d1 migrations apply blog -c apps/admin/wrangler.jsonc --remote",
-		"deploy:app": "wrangler deploy -c apps/app/wrangler.jsonc",
-		"deploy:admin": "wrangler deploy -c apps/admin/wrangler.jsonc"
+		"dev:app": "pnpm --filter app dev",
+		"dev:admin": "pnpm --filter admin dev",
+		"db:migrate:local": "cf d1 migrations apply $npm_package_config_databaseId --local --persist-to .cloudflare/state",
+		"db:migrate:remote": "cf d1 migrations apply $npm_package_config_databaseId",
+		"deploy:app": "pnpm --filter app run deploy",
+		"deploy:admin": "pnpm --filter admin run deploy"
 	},
 	"devDependencies": {
-		"wrangler": "^4.164.0"
+		"cf": "^1.4.0"
 	}
 }
