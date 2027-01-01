@@ -54,6 +54,8 @@ Go・テンプレート・CSS を変更すると自動でビルドし直す。
 go test ./...
 ```
 
+SQL とマイグレーションは、`internal/dbtest` がメモリ上に作る SQLite で確かめる（D1 の中身は SQLite のため）。ドライバの `mattn/go-sqlite3` は cgo を使うので、C コンパイラが必要。デプロイする Wasm には含まれない。
+
 `main.go` は `GOOS=js GOARCH=wasm` でだけビルドされる。ハンドラは通常の Go としてテストできる。
 
 ## デプロイ
