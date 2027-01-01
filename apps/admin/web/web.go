@@ -3,16 +3,13 @@ package web
 
 import (
 	"bytes"
-	"context"
+	"database/sql"
 	_ "embed"
 	"errors"
 	"html/template"
 	"log"
 	"net/http"
 	"time"
-
-	"github.com/ss49919201/blog/internal/markdown"
-	"github.com/ss49919201/blog/internal/post"
 )
 
 //go:embed style.css
@@ -28,30 +25,21 @@ var templates = template.Must(template.New("").Funcs(template.FuncMap{
 	"jst": formatJST,
 }).Parse(templatesHTML))
 
-// Store は管理サイトが必要とする記事の操作。
-type Store interface {
-	List(ctx context.Context) ([]post.Post, error)
-	Get(ctx context.Context, id string) (post.Post, error)
-	Create(ctx context.Context, in post.Input, bodyHTML string) (string, error)
-	Update(ctx context.Context, id string, in post.Input, bodyHTML string) error
-	Delete(ctx context.Context, id string) error
-}
-
 // formData は新規作成・編集フォームの表示内容。
 type formData struct {
 	Action string
-	Input  post.Input
+	Input  postInput
 	Errors []string
 	Saved  bool
 }
 
 type handler struct {
-	store Store
+	store *store
 }
 
 // NewHandler は管理サイトのハンドラを返す。
-func NewHandler(store Store) http.Handler {
-	h := &handler{store: store}
+func NewHandler(db *sql.DB) http.Handler {
+	h := &handler{store: &store{db: db}}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", h.list)
 	mux.HandleFunc("GET /posts/new", h.new)
@@ -63,7 +51,7 @@ func NewHandler(store Store) http.Handler {
 }
 
 func (h *handler) list(w http.ResponseWriter, r *http.Request) {
-	posts, err := h.store.List(r.Context())
+	posts, err := h.store.list(r.Context())
 	if err != nil {
 		handleError(w, r, err)
 		return
@@ -74,7 +62,7 @@ func (h *handler) list(w http.ResponseWriter, r *http.Request) {
 func (h *handler) new(w http.ResponseWriter, r *http.Request) {
 	render(w, http.StatusOK, "new", formData{
 		Action: "/posts",
-		Input:  post.Input{PublishedAt: time.Now().In(jst).Format(time.DateOnly)},
+		Input:  postInput{PublishedAt: time.Now().In(jst).Format(time.DateOnly)},
 	})
 }
 
@@ -83,16 +71,11 @@ func (h *handler) create(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if errs := in.Validate(); len(errs) > 0 {
+	if errs := in.validate(); len(errs) > 0 {
 		render(w, http.StatusBadRequest, "new", formData{Action: "/posts", Input: in, Errors: errs})
 		return
 	}
-	bodyHTML, err := markdown.ToHTML(in.Body)
-	if err != nil {
-		handleError(w, r, err)
-		return
-	}
-	id, err := h.store.Create(r.Context(), in, bodyHTML)
+	id, err := h.store.create(r.Context(), in)
 	if err != nil {
 		handleError(w, r, err)
 		return
@@ -101,14 +84,14 @@ func (h *handler) create(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *handler) edit(w http.ResponseWriter, r *http.Request) {
-	p, err := h.store.Get(r.Context(), r.PathValue("id"))
+	p, err := h.store.get(r.Context(), r.PathValue("id"))
 	if err != nil {
 		handleError(w, r, err)
 		return
 	}
 	render(w, http.StatusOK, "edit", formData{
 		Action: postPath(p.ID),
-		Input:  post.Input{Title: p.Title, Body: p.Body, PublishedAt: p.PublishedAt},
+		Input:  postInput{Title: p.Title, Body: p.Body, PublishedAt: p.PublishedAt},
 		Saved:  r.URL.Query().Get("saved") == "1",
 	})
 }
@@ -119,16 +102,11 @@ func (h *handler) update(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if errs := in.Validate(); len(errs) > 0 {
+	if errs := in.validate(); len(errs) > 0 {
 		render(w, http.StatusBadRequest, "edit", formData{Action: postPath(id), Input: in, Errors: errs})
 		return
 	}
-	bodyHTML, err := markdown.ToHTML(in.Body)
-	if err != nil {
-		handleError(w, r, err)
-		return
-	}
-	if err := h.store.Update(r.Context(), id, in, bodyHTML); err != nil {
+	if err := h.store.update(r.Context(), id, in); err != nil {
 		handleError(w, r, err)
 		return
 	}
@@ -136,7 +114,7 @@ func (h *handler) update(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *handler) delete(w http.ResponseWriter, r *http.Request) {
-	if err := h.store.Delete(r.Context(), r.PathValue("id")); err != nil {
+	if err := h.store.delete(r.Context(), r.PathValue("id")); err != nil {
 		handleError(w, r, err)
 		return
 	}
@@ -148,16 +126,16 @@ func postPath(id string) string {
 }
 
 // parseInput はフォームの値を読み取る。読み取れなければ 400 を返して false を返す。
-func parseInput(w http.ResponseWriter, r *http.Request) (post.Input, bool) {
+func parseInput(w http.ResponseWriter, r *http.Request) (postInput, bool) {
 	if err := r.ParseForm(); err != nil {
 		http.Error(w, "Bad Request", http.StatusBadRequest)
-		return post.Input{}, false
+		return postInput{}, false
 	}
-	return post.Input{
+	return postInput{
 		Title:       r.PostForm.Get("title"),
 		Body:        r.PostForm.Get("body"),
 		PublishedAt: r.PostForm.Get("publishedAt"),
-	}.Normalize(), true
+	}.normalize(), true
 }
 
 // formatJST は UTC の ISO 8601 を日本時間の読みやすい形にする。
@@ -182,7 +160,7 @@ func render(w http.ResponseWriter, status int, name string, data any) {
 }
 
 func handleError(w http.ResponseWriter, r *http.Request, err error) {
-	if errors.Is(err, post.ErrNotFound) {
+	if errors.Is(err, errNotFound) {
 		http.NotFound(w, r)
 		return
 	}

@@ -1,4 +1,4 @@
-package post
+package web
 
 import (
 	"context"
@@ -8,20 +8,16 @@ import (
 	"fmt"
 )
 
-// ErrNotFound は対象の記事が存在しないことを表す。
-var ErrNotFound = errors.New("post: not found")
+// errNotFound は対象の記事が存在しないことを表す。
+var errNotFound = errors.New("post not found")
 
-// Store は posts テーブルを読み書きする。
-type Store struct {
+// store は posts テーブルを読み書きする。
+type store struct {
 	db *sql.DB
 }
 
-func NewStore(db *sql.DB) *Store {
-	return &Store{db: db}
-}
-
-// List は全記事を公開日の新しい順に返す。一覧では使わないので Body と BodyHTML は空のまま。
-func (s *Store) List(ctx context.Context) ([]Post, error) {
+// list は全記事を公開日の新しい順に返す。一覧では使わないので Body は空のまま。
+func (s *store) list(ctx context.Context) ([]post, error) {
 	rows, err := s.db.QueryContext(ctx,
 		"SELECT id, title, published_at, updated_at FROM posts ORDER BY published_at DESC, id")
 	if err != nil {
@@ -29,9 +25,9 @@ func (s *Store) List(ctx context.Context) ([]Post, error) {
 	}
 	defer rows.Close()
 
-	var posts []Post
+	var posts []post
 	for rows.Next() {
-		var p Post
+		var p post
 		if err := rows.Scan(&p.ID, &p.Title, &p.PublishedAt, &p.UpdatedAt); err != nil {
 			return nil, fmt.Errorf("list posts: %w", err)
 		}
@@ -43,23 +39,27 @@ func (s *Store) List(ctx context.Context) ([]Post, error) {
 	return posts, nil
 }
 
-// Get は記事を 1 件返す。なければ ErrNotFound。
-func (s *Store) Get(ctx context.Context, id string) (Post, error) {
-	var p Post
+// get は記事を 1 件返す。なければ errNotFound。
+func (s *store) get(ctx context.Context, id string) (post, error) {
+	var p post
 	err := s.db.QueryRowContext(ctx,
-		"SELECT id, title, body, body_html, published_at, updated_at FROM posts WHERE id = ?", id,
-	).Scan(&p.ID, &p.Title, &p.Body, &p.BodyHTML, &p.PublishedAt, &p.UpdatedAt)
+		"SELECT id, title, body, published_at, updated_at FROM posts WHERE id = ?", id,
+	).Scan(&p.ID, &p.Title, &p.Body, &p.PublishedAt, &p.UpdatedAt)
 	if errors.Is(err, sql.ErrNoRows) {
-		return Post{}, ErrNotFound
+		return post{}, errNotFound
 	}
 	if err != nil {
-		return Post{}, fmt.Errorf("get post: %w", err)
+		return post{}, fmt.Errorf("get post: %w", err)
 	}
 	return p, nil
 }
 
-// Create は記事を追加し、採番した ID を返す。bodyHTML は in.Body を変換した HTML。
-func (s *Store) Create(ctx context.Context, in Input, bodyHTML string) (string, error) {
+// create は記事を追加し、採番した ID を返す。
+func (s *store) create(ctx context.Context, in postInput) (string, error) {
+	bodyHTML, err := toHTML(in.Body)
+	if err != nil {
+		return "", fmt.Errorf("create post: %w", err)
+	}
 	id := newUUID()
 	if _, err := s.db.ExecContext(ctx,
 		"INSERT INTO posts (id, title, body, body_html, published_at) VALUES (?, ?, ?, ?, ?)",
@@ -70,8 +70,12 @@ func (s *Store) Create(ctx context.Context, in Input, bodyHTML string) (string, 
 	return id, nil
 }
 
-// Update は記事を上書きする。bodyHTML は in.Body を変換した HTML。なければ ErrNotFound。
-func (s *Store) Update(ctx context.Context, id string, in Input, bodyHTML string) error {
+// update は記事を上書きする。なければ errNotFound。
+func (s *store) update(ctx context.Context, id string, in postInput) error {
+	bodyHTML, err := toHTML(in.Body)
+	if err != nil {
+		return fmt.Errorf("update post: %w", err)
+	}
 	res, err := s.db.ExecContext(ctx,
 		`UPDATE posts
 		    SET title = ?, body = ?, body_html = ?, published_at = ?,
@@ -84,8 +88,8 @@ func (s *Store) Update(ctx context.Context, id string, in Input, bodyHTML string
 	return requireAffected(res)
 }
 
-// Delete は記事を削除する。なければ ErrNotFound。
-func (s *Store) Delete(ctx context.Context, id string) error {
+// delete は記事を削除する。なければ errNotFound。
+func (s *store) delete(ctx context.Context, id string) error {
 	res, err := s.db.ExecContext(ctx, "DELETE FROM posts WHERE id = ?", id)
 	if err != nil {
 		return fmt.Errorf("delete post: %w", err)
@@ -99,7 +103,7 @@ func requireAffected(res sql.Result) error {
 		return err
 	}
 	if n == 0 {
-		return ErrNotFound
+		return errNotFound
 	}
 	return nil
 }
