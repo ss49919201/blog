@@ -10,7 +10,6 @@ import (
 	_ "github.com/syumai/workers-go/cloudflare/d1"
 
 	"github.com/ss49919201/blog/apps/admin/web"
-	"github.com/ss49919201/blog/internal/post"
 )
 
 func main() {
@@ -18,5 +17,5 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	workers.Serve(web.NewHandler(post.NewStore(db)))
+	workers.Serve(web.NewHandler(db))
 }

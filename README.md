@@ -10,10 +10,10 @@ Cloudflare Workers + D1 のブログ。Go で書き、[syumai/workers-go](https:
 | `apps/admin` | `blog-admin` | 管理サイト。記事の作成・編集・削除   |
 
 - `apps/*/main.go`: Wasm のエントリポイント。D1 を開いてハンドラを起動するだけ
-- `apps/*/web`: HTTP ハンドラ、HTML テンプレート、CSS
-- `internal/post`: 記事のモデルと D1 への読み書き
-- `internal/markdown`: Markdown から HTML への変換
-- `migrations`: D1 のスキーマ
+- `apps/app/web`: 公開サイトのハンドラ、テンプレート、CSS と、公開する記事の取得
+- `apps/admin/web`: 管理サイトのハンドラ、テンプレート、CSS と、入力の検証、Markdown の変換、記事の読み書き
+- `internal/dbtest`: テスト用のデータベース
+- `migrations`: D1 のスキーマ。2 つのサイトが共有するのはこれだけ
 - `apps/*/cloudflare.config.ts`: Worker の設定
 - `vite-plugin-go.ts`: `cf dev` / `cf build` から Go のビルドを呼ぶ Vite プラグイン
 
@@ -53,6 +53,8 @@ Go・テンプレート・CSS を変更すると自動でビルドし直す。
 ```sh
 go test ./...
 ```
+
+SQL とマイグレーションは、`internal/dbtest` がメモリ上に作る SQLite で確かめる（D1 の中身は SQLite のため）。ドライバの `mattn/go-sqlite3` は cgo を使うので、C コンパイラが必要。デプロイする Wasm には含まれない。
 
 `main.go` は `GOOS=js GOARCH=wasm` でだけビルドされる。ハンドラは通常の Go としてテストできる。
 

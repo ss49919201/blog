@@ -1,4 +1,4 @@
-package markdown
+package web
 
 import (
 	"strings"
@@ -17,7 +17,7 @@ func TestToHTML(t *testing.T) {
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			got, err := ToHTML(tt.src)
+			got, err := toHTML(tt.src)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -34,13 +34,13 @@ func TestToHTMLRemovesUnsafe(t *testing.T) {
 		"a <img src=x onerror=alert(1)> b",
 		"[x](javascript:alert(1))",
 	} {
-		got, err := ToHTML(src)
+		got, err := toHTML(src)
 		if err != nil {
 			t.Fatal(err)
 		}
 		for _, ng := range []string{"<script", "onerror", "javascript:"} {
 			if strings.Contains(got, ng) {
-				t.Errorf("ToHTML(%q) = %q, must not contain %q", src, got, ng)
+				t.Errorf("toHTML(%q) = %q, must not contain %q", src, got, ng)
 			}
 		}
 	}
