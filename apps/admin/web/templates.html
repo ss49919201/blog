@@ -1,0 +1,93 @@
+{{define "head"}}<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{.}} | Blog Admin</title>
+    <style>{{css}}</style>
+  </head>
+  <body>
+    <header>
+      <a href="/">Blog Admin</a>
+    </header>
+    <main>
+{{- end}}
+
+{{define "foot"}}
+    </main>
+  </body>
+</html>
+{{end}}
+
+{{define "list"}}{{template "head" "記事一覧"}}
+      <div class="heading">
+        <h1>記事一覧</h1>
+        <a class="button" href="/posts/new">新規作成</a>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">公開日</th>
+            <th scope="col">タイトル</th>
+            <th scope="col">更新日時</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{- range .}}
+          <tr>
+            <td>{{.PublishedAt}}</td>
+            <td><a href="/posts/{{.ID}}/edit">{{.Title}}</a></td>
+            <td>{{jst .UpdatedAt}}</td>
+          </tr>
+          {{- end}}
+        </tbody>
+      </table>
+      {{- if not .}}
+      <p>記事はまだありません。</p>
+      {{- end}}
+{{- template "foot"}}{{end}}
+
+{{define "form"}}
+      <form method="post" action="{{.Action}}">
+        {{- if .Errors}}
+        <ul class="errors" role="alert">
+          {{- range .Errors}}
+          <li>{{.}}</li>
+          {{- end}}
+        </ul>
+        {{- end}}
+        <label>
+          タイトル
+          <input name="title" value="{{.Input.Title}}" required>
+        </label>
+        <label>
+          公開日
+          <input type="date" name="publishedAt" value="{{.Input.PublishedAt}}" required>
+        </label>
+        <label>
+          本文（Markdown）
+          {{- /* textarea 直後の改行は HTML の仕様で 1 つ捨てられるため、あえて改行を入れて本文先頭の改行を守る */}}
+          <textarea name="body" rows="20" required>
+{{.Input.Body}}</textarea>
+        </label>
+        <button type="submit">保存</button>
+      </form>
+{{- end}}
+
+{{define "new"}}{{template "head" "新規作成"}}
+      <h1>新規作成</h1>
+{{- template "form" .}}
+      <p><a href="/">← 一覧に戻る</a></p>
+{{- template "foot"}}{{end}}
+
+{{define "edit"}}{{template "head" "編集"}}
+      <h1>編集</h1>
+      {{- if .Saved}}
+      <p class="notice" role="status">保存しました</p>
+      {{- end}}
+{{- template "form" .}}
+      <form method="post" action="{{.Action}}/delete" onsubmit="return confirm('この記事を削除しますか？')">
+        <button type="submit" class="danger">削除</button>
+      </form>
+      <p><a href="/">← 一覧に戻る</a></p>
+{{- template "foot"}}{{end}}

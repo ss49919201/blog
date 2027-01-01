@@ -1,16 +1,19 @@
 {
 	"name": "blog",
+	"private": true,
 	"type": "module",
-	"scripts": {
-		"dev": "wrangler dev",
-		"deploy": "wrangler deploy --minify",
-		"cf-typegen": "wrangler types --env-interface CloudflareBindings"
+	"config": {
+		"databaseId": "00000000-0000-4000-8000-000000000000"
 	},
-	"dependencies": {
-		"hono": "^4.13.16"
+	"scripts": {
+		"dev:app": "pnpm --filter app dev",
+		"dev:admin": "pnpm --filter admin dev",
+		"db:migrate:local": "cf d1 migrations apply $npm_package_config_databaseId --local --persist-to .cloudflare/state",
+		"db:migrate:remote": "cf d1 migrations apply $npm_package_config_databaseId",
+		"deploy:app": "pnpm --filter app run deploy",
+		"deploy:admin": "pnpm --filter admin run deploy"
 	},
 	"devDependencies": {
-		"@types/node": "^26.6.6",
-		"wrangler": "^4.164.0"
+		"cf": "^1.4.0"
 	}
 }

@@ -1,6 +1,5 @@
-// Claude Code のダークテーマ風スタイル。
-// 外部ライブラリを使わず、CSS 変数 + Flexbox/Grid だけで組む。
-export const styles = `
+/* Claude Code のダークテーマ風スタイル。
+   外部ライブラリを使わず、CSS 変数 + Flexbox/Grid だけで組む。 */
 :root {
   color-scheme: dark;
   --bg: #1f1e1d;
@@ -90,6 +89,32 @@ article header time::before { content: "⎿  "; }
 }
 .body > :first-child { margin-top: 0; }
 .body > :last-child { margin-bottom: 0; }
+.body h1, .body h2, .body h3, .body h4 { margin: 1.6em 0 0.6em; line-height: 1.5; }
+.body h1 { font-size: 22px; }
+.body h2 { font-size: 20px; padding-bottom: 4px; border-bottom: 1px solid var(--border); }
+.body h3 { font-size: 18px; }
+.body h4 { font-size: 16px; }
+.body a { color: var(--accent); text-decoration: underline; overflow-wrap: anywhere; }
+.body ul, .body ol { padding-left: 1.5em; }
+.body img { max-width: 100%; height: auto; }
+.body hr { border: 0; border-top: 1px solid var(--border); }
+.body blockquote {
+  margin-inline: 0;
+  padding-left: 16px;
+  border-left: 3px solid var(--border);
+  color: var(--dim);
+}
+/* 幅の広い表とコードは、ページではなく要素の中で横スクロールさせる */
+.body table { display: block; overflow-x: auto; border-collapse: collapse; }
+.body th, .body td { padding: 6px 12px; border: 1px solid var(--border); }
+.body pre {
+  overflow-x: auto;
+  padding: 14px 16px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  line-height: 1.6;
+}
 .body code {
   font-family: var(--mono);
   background: var(--bg);
@@ -97,6 +122,7 @@ article header time::before { content: "⎿  "; }
   border-radius: 4px;
   color: var(--accent);
 }
+.body pre code { padding: 0; background: none; color: inherit; font-size: 14px; }
 
 /* ステータスライン風フッター */
 footer {
@@ -109,4 +135,3 @@ footer {
 }
 .back { color: var(--dim); }
 .back:hover { color: var(--accent); }
-`;

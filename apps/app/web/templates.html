@@ -1,0 +1,58 @@
+{{define "head"}}<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{.}}</title>
+    <style>{{css}}</style>
+  </head>
+  <body>
+    <div class="shell">
+      <header class="welcome">
+        <a href="/">Blog</a>
+      </header>
+      <main>
+{{- end}}
+
+{{define "list"}}{{template "head" "Blog"}}
+        <ul class="entries">
+          {{- range .}}
+          <li>
+            <a href="/{{.ID}}">
+              <time datetime="{{.PublishedAt}}">{{date .PublishedAt}}</time>
+              <span class="title">{{.Title}}</span>
+            </a>
+          </li>
+          {{- end}}
+        </ul>
+      </main>
+    </div>
+    <footer>
+      <span>~/blog</span>
+      <span>{{len .}} entries</span>
+    </footer>
+  </body>
+</html>
+{{end}}
+
+{{define "detail"}}{{template "head" .Title}}
+        <article>
+          <header>
+            <h1>{{.Title}}</h1>
+            <time datetime="{{.PublishedAt}}">{{date .PublishedAt}}</time>
+          </header>
+          <div class="body">
+            {{trusted .BodyHTML}}
+          </div>
+        </article>
+        <p>
+          <a class="back" href="/">← 一覧に戻る</a>
+        </p>
+      </main>
+    </div>
+    <footer>
+      <span>~/blog</span>
+    </footer>
+  </body>
+</html>
+{{end}}

@@ -1,21 +1,67 @@
-```txt
-npm install
-npm run dev
+# blog
+
+Cloudflare Workers + D1 のブログ。Go で書き、[syumai/workers-go](https://github.com/syumai/workers-go) で Workers 上に動かす。
+
+2 つの Worker が同じ D1 データベース（`blog`、バインディング名 `DB`）を参照する。
+
+| ディレクトリ | Worker 名    | 役割                                 |
+| ------------ | ------------ | ------------------------------------ |
+| `apps/app`   | `blog`       | 公開サイト。記事の一覧と詳細を表示   |
+| `apps/admin` | `blog-admin` | 管理サイト。記事の作成・編集・削除   |
+
+- `apps/*/main.go`: Wasm のエントリポイント。D1 を開いてハンドラを起動するだけ
+- `apps/*/web`: HTTP ハンドラ、HTML テンプレート、CSS
+- `internal/post`: 記事のモデルと D1 への読み書き
+- `internal/markdown`: Markdown から HTML への変換
+- `migrations`: D1 のスキーマ
+- `apps/*/cloudflare.config.ts`: Worker の設定
+- `vite-plugin-go.ts`: `cf dev` / `cf build` から Go のビルドを呼ぶ Vite プラグイン
+
+## 記事の本文
+
+本文は Markdown（GitHub Flavored Markdown）で書く。改行はそのまま改行になり、生の HTML は取り除かれる。
+
+HTML への変換は管理サイトで保存するときに行い、D1 の `body_html` に入れる。公開サイトは変換せずに表示するだけなので、変換の設定を変えたときは記事を保存し直す。
+
+## 必要なもの
+
+- Go 1.27 以降
+- Node.js 22.19 以降と pnpm（Cloudflare の CLI [`cf`](https://github.com/cloudflare/cf) の実行に使う）
+
+## 初回セットアップ
+
+```sh
+pnpm install
+pnpm cf auth login
+pnpm cf d1 create --name blog   # 出力された uuid を package.json の config.databaseId に書く
 ```
 
-```txt
-npm run deploy
+## ローカル開発
+
+2 つのサイトは `.cloudflare/state` の D1 を共有するので、管理サイトで書いた記事がそのまま公開サイトに出る。
+
+```sh
+pnpm db:migrate:local
+pnpm dev:app     # http://localhost:8787
+pnpm dev:admin   # http://localhost:8788
 ```
 
-[For generating/synchronizing types based on your Worker configuration run](https://developers.cloudflare.com/workers/wrangler/commands/#types):
+Go・テンプレート・CSS を変更すると自動でビルドし直す。
 
-```txt
-npm run cf-typegen
+## テスト
+
+```sh
+go test ./...
 ```
 
-Pass the `CloudflareBindings` as generics when instantiating `Hono`:
+`main.go` は `GOOS=js GOARCH=wasm` でだけビルドされる。ハンドラは通常の Go としてテストできる。
 
-```ts
-// src/index.ts
-const app = new Hono<{ Bindings: CloudflareBindings }>()
+## デプロイ
+
+Go のビルドは `cf deploy` の中で行われる。
+
+```sh
+pnpm db:migrate:remote
+pnpm deploy:app
+pnpm deploy:admin
 ```
