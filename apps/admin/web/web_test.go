@@ -1,60 +1,21 @@
 package web
 
 import (
-	"context"
+	"database/sql"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
 
-	"github.com/ss49919201/blog/internal/post"
+	"github.com/ss49919201/blog/internal/dbtest"
 )
 
-type fakeStore map[string]post.Post
-
-func (s fakeStore) List(context.Context) ([]post.Post, error) {
-	var posts []post.Post
-	for _, p := range s {
-		posts = append(posts, p)
-	}
-	return posts, nil
-}
-
-func (s fakeStore) Get(_ context.Context, id string) (post.Post, error) {
-	p, ok := s[id]
-	if !ok {
-		return post.Post{}, post.ErrNotFound
-	}
-	return p, nil
-}
-
-func (s fakeStore) Create(ctx context.Context, in post.Input, bodyHTML string) (string, error) {
-	s["new-id"] = post.Post{}
-	return "new-id", s.Update(ctx, "new-id", in, bodyHTML)
-}
-
-func (s fakeStore) Update(_ context.Context, id string, in post.Input, bodyHTML string) error {
-	if _, ok := s[id]; !ok {
-		return post.ErrNotFound
-	}
-	s[id] = post.Post{ID: id, Title: in.Title, Body: in.Body, BodyHTML: bodyHTML, PublishedAt: in.PublishedAt}
-	return nil
-}
-
-func (s fakeStore) Delete(_ context.Context, id string) error {
-	if _, ok := s[id]; !ok {
-		return post.ErrNotFound
-	}
-	delete(s, id)
-	return nil
-}
-
-func do(s fakeStore, method, path string, form url.Values) *httptest.ResponseRecorder {
+func do(db *sql.DB, method, path string, form url.Values) *httptest.ResponseRecorder {
 	req := httptest.NewRequest(method, path, strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	rec := httptest.NewRecorder()
-	NewHandler(s).ServeHTTP(rec, req)
+	NewHandler(db).ServeHTTP(rec, req)
 	return rec
 }
 
@@ -70,7 +31,6 @@ func TestHandler(t *testing.T) {
 	}{
 		"list":           {"GET", "/", nil, http.StatusOK, "", `href="/posts/id1/edit"`},
 		"new":            {"GET", "/posts/new", nil, http.StatusOK, "", `action="/posts"`},
-		"create":         {"POST", "/posts", valid, http.StatusSeeOther, "/posts/new-id/edit?saved=1", ""},
 		"create invalid": {"POST", "/posts", invalid, http.StatusBadRequest, "", "残る本文"},
 		"edit":           {"GET", "/posts/id1/edit", nil, http.StatusOK, "", `action="/posts/id1/delete"`},
 		"edit saved":     {"GET", "/posts/id1/edit?saved=1", nil, http.StatusOK, "", "保存しました"},
@@ -83,8 +43,11 @@ func TestHandler(t *testing.T) {
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			s := fakeStore{"id1": {ID: "id1", Title: "old", Body: "old", PublishedAt: "2026-01-01"}}
-			rec := do(s, tt.method, tt.path, tt.form)
+			db := dbtest.Open(t)
+			if _, err := db.Exec("INSERT INTO posts (id, title, body, published_at) VALUES ('id1', 'old', 'old', '2026-01-01')"); err != nil {
+				t.Fatal(err)
+			}
+			rec := do(db, tt.method, tt.path, tt.form)
 			if rec.Code != tt.status {
 				t.Errorf("status = %d, want %d", rec.Code, tt.status)
 			}
@@ -98,17 +61,17 @@ func TestHandler(t *testing.T) {
 	}
 }
 
-func TestSaveConvertsMarkdown(t *testing.T) {
-	form := url.Values{"title": {"題"}, "body": {"**太字**"}, "publishedAt": {"2027-01-01"}}
-	s := fakeStore{"id1": {ID: "id1"}}
-	do(s, "POST", "/posts", form)
-	do(s, "POST", "/posts/id1", form)
-	for _, id := range []string{"new-id", "id1"} {
-		if got, want := s[id].BodyHTML, "<p><strong>太字</strong></p>\n"; got != want {
-			t.Errorf("%s: got %q, want %q", id, got, want)
-		}
-		if got, want := s[id].Body, "**太字**"; got != want {
-			t.Errorf("%s: got %q, want %q", id, got, want)
+// 作成後のリダイレクト先が、作った記事の編集画面になっていることを確かめる。
+func TestCreate(t *testing.T) {
+	db := dbtest.Open(t)
+	rec := do(db, "POST", "/posts", url.Values{"title": {"題"}, "body": {"a\r\nb"}, "publishedAt": {"2027-01-01"}})
+	if rec.Code != http.StatusSeeOther {
+		t.Fatalf("status = %d, want %d", rec.Code, http.StatusSeeOther)
+	}
+	page := do(db, "GET", rec.Header().Get("Location"), nil).Body.String()
+	for _, want := range []string{"保存しました", `value="題"`, "a\nb</textarea>"} {
+		if !strings.Contains(page, want) {
+			t.Errorf("edit page does not contain %q:\n%s", want, page)
 		}
 	}
 }

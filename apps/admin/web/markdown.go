@@ -1,7 +1,4 @@
-// Package markdown は Markdown を HTML に変換する。
-//
-// import するだけで goldmark の初期化に CPU 時間がかかるので、公開サイトからは使わない。
-package markdown
+package web
 
 import (
 	"bytes"
@@ -12,6 +9,8 @@ import (
 	"github.com/yuin/goldmark/renderer/html"
 )
 
+// goldmark は import するだけで初期化に CPU 時間がかかるので、公開サイトには含めない。
+//
 // 生の HTML や javascript: のリンクは goldmark が既定で取り除く。
 // 出力をエスケープせずに表示するので、html.WithUnsafe は付けないこと。
 var converter = sync.OnceValue(func() goldmark.Markdown {
@@ -22,8 +21,8 @@ var converter = sync.OnceValue(func() goldmark.Markdown {
 	)
 })
 
-// ToHTML は Markdown（GitHub Flavored Markdown）を HTML に変換する。
-func ToHTML(src string) (string, error) {
+// toHTML は Markdown（GitHub Flavored Markdown）を HTML に変換する。
+func toHTML(src string) (string, error) {
 	var buf bytes.Buffer
 	if err := converter().Convert([]byte(src), &buf); err != nil {
 		return "", err
