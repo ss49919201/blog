@@ -42,7 +42,7 @@
             <time datetime="{{.PublishedAt}}">{{date .PublishedAt}}</time>
           </header>
           <div class="body">
-            <p>{{.Body}}</p>
+            {{trusted .BodyHTML}}
           </div>
         </article>
         <p>

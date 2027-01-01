@@ -10,7 +10,8 @@ import (
 type Post struct {
 	ID          string
 	Title       string
-	Body        string
+	Body        string // Markdown
+	BodyHTML    string // Body を変換した HTML
 	PublishedAt string // YYYY-MM-DD。タイムゾーン変換を挟まないよう文字列で持つ
 	UpdatedAt   string // UTC の ISO 8601
 }
@@ -18,7 +19,7 @@ type Post struct {
 // Input は記事の作成・更新時の入力値。
 type Input struct {
 	Title       string
-	Body        string
+	Body        string // Markdown
 	PublishedAt string
 }
 

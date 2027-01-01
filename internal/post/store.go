@@ -20,7 +20,7 @@ func NewStore(db *sql.DB) *Store {
 	return &Store{db: db}
 }
 
-// List は全記事を公開日の新しい順に返す。一覧では使わないので Body は空のまま。
+// List は全記事を公開日の新しい順に返す。一覧では使わないので Body と BodyHTML は空のまま。
 func (s *Store) List(ctx context.Context) ([]Post, error) {
 	rows, err := s.db.QueryContext(ctx,
 		"SELECT id, title, published_at, updated_at FROM posts ORDER BY published_at DESC, id")
@@ -47,8 +47,8 @@ func (s *Store) List(ctx context.Context) ([]Post, error) {
 func (s *Store) Get(ctx context.Context, id string) (Post, error) {
 	var p Post
 	err := s.db.QueryRowContext(ctx,
-		"SELECT id, title, body, published_at, updated_at FROM posts WHERE id = ?", id,
-	).Scan(&p.ID, &p.Title, &p.Body, &p.PublishedAt, &p.UpdatedAt)
+		"SELECT id, title, body, body_html, published_at, updated_at FROM posts WHERE id = ?", id,
+	).Scan(&p.ID, &p.Title, &p.Body, &p.BodyHTML, &p.PublishedAt, &p.UpdatedAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Post{}, ErrNotFound
 	}
@@ -58,26 +58,26 @@ func (s *Store) Get(ctx context.Context, id string) (Post, error) {
 	return p, nil
 }
 
-// Create は記事を追加し、採番した ID を返す。
-func (s *Store) Create(ctx context.Context, in Input) (string, error) {
+// Create は記事を追加し、採番した ID を返す。bodyHTML は in.Body を変換した HTML。
+func (s *Store) Create(ctx context.Context, in Input, bodyHTML string) (string, error) {
 	id := newUUID()
 	if _, err := s.db.ExecContext(ctx,
-		"INSERT INTO posts (id, title, body, published_at) VALUES (?, ?, ?, ?)",
-		id, in.Title, in.Body, in.PublishedAt,
+		"INSERT INTO posts (id, title, body, body_html, published_at) VALUES (?, ?, ?, ?, ?)",
+		id, in.Title, in.Body, bodyHTML, in.PublishedAt,
 	); err != nil {
 		return "", fmt.Errorf("create post: %w", err)
 	}
 	return id, nil
 }
 
-// Update は記事を上書きする。なければ ErrNotFound。
-func (s *Store) Update(ctx context.Context, id string, in Input) error {
+// Update は記事を上書きする。bodyHTML は in.Body を変換した HTML。なければ ErrNotFound。
+func (s *Store) Update(ctx context.Context, id string, in Input, bodyHTML string) error {
 	res, err := s.db.ExecContext(ctx,
 		`UPDATE posts
-		    SET title = ?, body = ?, published_at = ?,
+		    SET title = ?, body = ?, body_html = ?, published_at = ?,
 		        updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
 		  WHERE id = ?`,
-		in.Title, in.Body, in.PublishedAt, id)
+		in.Title, in.Body, bodyHTML, in.PublishedAt, id)
 	if err != nil {
 		return fmt.Errorf("update post: %w", err)
 	}

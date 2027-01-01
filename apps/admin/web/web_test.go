@@ -29,16 +29,16 @@ func (s fakeStore) Get(_ context.Context, id string) (post.Post, error) {
 	return p, nil
 }
 
-func (s fakeStore) Create(ctx context.Context, in post.Input) (string, error) {
+func (s fakeStore) Create(ctx context.Context, in post.Input, bodyHTML string) (string, error) {
 	s["new-id"] = post.Post{}
-	return "new-id", s.Update(ctx, "new-id", in)
+	return "new-id", s.Update(ctx, "new-id", in, bodyHTML)
 }
 
-func (s fakeStore) Update(_ context.Context, id string, in post.Input) error {
+func (s fakeStore) Update(_ context.Context, id string, in post.Input, bodyHTML string) error {
 	if _, ok := s[id]; !ok {
 		return post.ErrNotFound
 	}
-	s[id] = post.Post{ID: id, Title: in.Title, Body: in.Body, PublishedAt: in.PublishedAt}
+	s[id] = post.Post{ID: id, Title: in.Title, Body: in.Body, BodyHTML: bodyHTML, PublishedAt: in.PublishedAt}
 	return nil
 }
 
@@ -95,6 +95,21 @@ func TestHandler(t *testing.T) {
 				t.Errorf("body does not contain %q:\n%s", tt.want, rec.Body)
 			}
 		})
+	}
+}
+
+func TestSaveConvertsMarkdown(t *testing.T) {
+	form := url.Values{"title": {"題"}, "body": {"**太字**"}, "publishedAt": {"2027-01-01"}}
+	s := fakeStore{"id1": {ID: "id1"}}
+	do(s, "POST", "/posts", form)
+	do(s, "POST", "/posts/id1", form)
+	for _, id := range []string{"new-id", "id1"} {
+		if got, want := s[id].BodyHTML, "<p><strong>太字</strong></p>\n"; got != want {
+			t.Errorf("%s: got %q, want %q", id, got, want)
+		}
+		if got, want := s[id].Body, "**太字**"; got != want {
+			t.Errorf("%s: got %q, want %q", id, got, want)
+		}
 	}
 }
 

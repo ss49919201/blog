@@ -28,21 +28,21 @@ func (s fakeStore) Get(_ context.Context, id string) (post.Post, error) {
 }
 
 func TestHandler(t *testing.T) {
-	ok := fakeStore{posts: []post.Post{{ID: "id1", Title: "<b>題</b>", Body: "本文 <script>", PublishedAt: "2027-01-01"}}}
+	ok := fakeStore{posts: []post.Post{{ID: "id1", Title: "<b>題</b>", BodyHTML: "<p>本文</p>", PublishedAt: "2027-01-01"}}}
 	tests := map[string]struct {
 		store  fakeStore
 		path   string
 		status int
 		want   string
 	}{
-		"list":        {ok, "/", http.StatusOK, `<a href="/id1">`},
-		"list date":   {ok, "/", http.StatusOK, "2027/01/01"},
-		"list count":  {ok, "/", http.StatusOK, "1 entries"},
-		"css":         {ok, "/", http.StatusOK, "--accent: #d97757"},
-		"detail":      {ok, "/id1", http.StatusOK, "&lt;b&gt;題&lt;/b&gt;"},
-		"escape body": {ok, "/id1", http.StatusOK, "本文 &lt;script&gt;"},
-		"not found":   {ok, "/nope", http.StatusNotFound, ""},
-		"error":       {fakeStore{err: errors.New("boom")}, "/", http.StatusInternalServerError, "Internal Server Error"},
+		"list":       {ok, "/", http.StatusOK, `<a href="/id1">`},
+		"list date":  {ok, "/", http.StatusOK, "2027/01/01"},
+		"list count": {ok, "/", http.StatusOK, "1 entries"},
+		"css":        {ok, "/", http.StatusOK, "--accent: #d97757"},
+		"detail":     {ok, "/id1", http.StatusOK, "&lt;b&gt;題&lt;/b&gt;"},
+		"body":       {ok, "/id1", http.StatusOK, "<p>本文</p>"},
+		"not found":  {ok, "/nope", http.StatusNotFound, ""},
+		"error":      {fakeStore{err: errors.New("boom")}, "/", http.StatusInternalServerError, "Internal Server Error"},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {

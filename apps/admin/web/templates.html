@@ -65,7 +65,7 @@
           <input type="date" name="publishedAt" value="{{.Input.PublishedAt}}" required>
         </label>
         <label>
-          本文
+          本文（Markdown）
           {{- /* textarea 直後の改行は HTML の仕様で 1 つ捨てられるため、あえて改行を入れて本文先頭の改行を守る */}}
           <textarea name="body" rows="20" required>
 {{.Input.Body}}</textarea>
