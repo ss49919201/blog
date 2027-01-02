@@ -7,6 +7,6 @@ export default defineConfig({
 	plugins: [
 		go("admin"),
 		// ローカルの D1 を app と admin で共有する
-		cloudflare({ inspectorPort: 9230, persistState: { path: "../../.cloudflare/state" } }),
+		cloudflare({ inspectorPort: 9230, persistState: { path: `../../.cloudflare/${process.env.D1_STATE ?? "state"}` } }),
 	],
 });
