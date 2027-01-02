@@ -57,6 +57,17 @@ SQL とマイグレーションは、`internal/dbtest` がメモリ上に作る 
 
 `main.go` は `GOOS=js GOARCH=wasm` でだけビルドされる。ハンドラは通常の Go としてテストできる。
 
+### E2E テスト
+
+Playwright で 2 つのサイトを実際に起動し、管理サイトでの操作が公開サイトに反映されるところまで確かめる。D1 は開発用とは別の `.cloudflare/e2e` を毎回作り直して使う。
+
+```sh
+pnpm playwright install chromium   # 初回だけ
+pnpm test:e2e
+```
+
+開発サーバーと同じポートを使うので、`pnpm dev:app` と `pnpm dev:admin` は止めておく。
+
 ## デプロイ
 
 Go のビルドは `cf deploy` の中で行われる。

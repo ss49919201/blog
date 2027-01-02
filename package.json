@@ -11,10 +11,12 @@
 		"dev:admin": "pnpm --filter admin dev",
 		"db:migrate:local": "cf d1 migrations apply $npm_package_config_databaseId --local --persist-to .cloudflare/state",
 		"db:migrate:remote": "cf d1 migrations apply $npm_package_config_databaseId",
+		"test:e2e": "rm -rf .cloudflare/e2e && cf d1 migrations apply $npm_package_config_databaseId --local --persist-to .cloudflare/e2e && playwright test",
 		"deploy:app": "pnpm --filter app run deploy",
 		"deploy:admin": "pnpm --filter admin run deploy"
 	},
 	"devDependencies": {
+		"@playwright/test": "^1.66.1",
 		"cf": "^1.4.0"
 	}
 }
