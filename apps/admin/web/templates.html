@@ -52,7 +52,7 @@
         {{- if .Errors}}
         <ul class="errors" role="alert">
           {{- range .Errors}}
-          <li>{{.}}</li>
+          <li>{{message .}}</li>
           {{- end}}
         </ul>
         {{- end}}

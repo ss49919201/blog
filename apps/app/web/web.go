@@ -20,8 +20,6 @@ var templatesHTML string
 
 var templates = template.Must(template.New("").Funcs(template.FuncMap{
 	"css": func() template.CSS { return template.CSS(css) },
-	// 変換済みの HTML をエスケープせずに出力する。渡すのは post.BodyHTML だけにすること
-	"trusted": func(s string) template.HTML { return template.HTML(s) },
 	// YYYY-MM-DD -> YYYY/MM/DD
 	"date": func(s string) string { return strings.ReplaceAll(s, "-", "/") },
 }).Parse(templatesHTML))
