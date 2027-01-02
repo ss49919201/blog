@@ -33,7 +33,6 @@ HTML への変換は管理サイトで保存するときに行い、D1 の `body
 ```sh
 pnpm install
 pnpm cf auth login
-pnpm cf d1 create --name blog   # 出力された uuid を package.json の config.databaseId に書く
 ```
 
 ## ローカル開発
