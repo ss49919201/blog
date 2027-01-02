@@ -11,7 +11,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/ss49919201/blog/apps/admin/internal/domain/post"
+	"github.com/ss49919201/blog/apps/admin/internal/domain"
 )
 
 //go:embed style.css
@@ -31,8 +31,8 @@ var templates = template.Must(template.New("").Funcs(template.FuncMap{
 // formData は新規作成・編集フォームの表示内容。
 type formData struct {
 	Action string
-	Input  post.Input
-	Errors []post.Violation
+	Input  domain.PostInput
+	Errors []domain.Violation
 	Saved  bool
 }
 
@@ -65,7 +65,7 @@ func (h *handler) list(w http.ResponseWriter, r *http.Request) {
 func (h *handler) new(w http.ResponseWriter, r *http.Request) {
 	render(w, http.StatusOK, "new", formData{
 		Action: "/posts",
-		Input:  post.Input{PublishedAt: time.Now().In(jst).Format(time.DateOnly)},
+		Input:  domain.PostInput{PublishedAt: time.Now().In(jst).Format(time.DateOnly)},
 	})
 }
 
@@ -74,8 +74,8 @@ func (h *handler) create(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	c, err := post.Parse(in)
-	if invalid, ok := errors.AsType[*post.InvalidError](err); ok {
+	c, err := domain.ParsePost(in)
+	if invalid, ok := errors.AsType[*domain.InvalidError](err); ok {
 		render(w, http.StatusBadRequest, "new", formData{Action: "/posts", Input: in, Errors: invalid.Violations})
 		return
 	}
@@ -99,7 +99,7 @@ func (h *handler) edit(w http.ResponseWriter, r *http.Request) {
 	}
 	render(w, http.StatusOK, "edit", formData{
 		Action: postPath(p.ID),
-		Input:  post.Input{Title: p.Title, Body: p.Body, PublishedAt: p.PublishedAt},
+		Input:  domain.PostInput{Title: p.Title, Body: p.Body, PublishedAt: p.PublishedAt},
 		Saved:  r.URL.Query().Get("saved") == "1",
 	})
 }
@@ -110,8 +110,8 @@ func (h *handler) update(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	c, err := post.Parse(in)
-	if invalid, ok := errors.AsType[*post.InvalidError](err); ok {
+	c, err := domain.ParsePost(in)
+	if invalid, ok := errors.AsType[*domain.InvalidError](err); ok {
 		render(w, http.StatusBadRequest, "edit", formData{Action: postPath(id), Input: in, Errors: invalid.Violations})
 		return
 	}
@@ -139,12 +139,12 @@ func postPath(id string) string {
 }
 
 // parseInput はフォームの値を読み取る。読み取れなければ 400 を返して false を返す。
-func parseInput(w http.ResponseWriter, r *http.Request) (post.Input, bool) {
+func parseInput(w http.ResponseWriter, r *http.Request) (domain.PostInput, bool) {
 	if err := r.ParseForm(); err != nil {
 		http.Error(w, "Bad Request", http.StatusBadRequest)
-		return post.Input{}, false
+		return domain.PostInput{}, false
 	}
-	return post.Input{
+	return domain.PostInput{
 		Title:       r.PostForm.Get("title"),
 		Body:        r.PostForm.Get("body"),
 		PublishedAt: r.PostForm.Get("publishedAt"),
@@ -181,13 +181,13 @@ func handleError(w http.ResponseWriter, r *http.Request, err error) {
 	http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 }
 
-func message(v post.Violation) string {
+func message(v domain.Violation) string {
 	switch v {
-	case post.TitleBlank:
+	case domain.TitleBlank:
 		return "タイトルを入力してください"
-	case post.BodyBlank:
+	case domain.BodyBlank:
 		return "本文を入力してください"
-	case post.DateInvalid:
+	case domain.DateInvalid:
 		return "公開日を正しく入力してください"
 	}
 	return "入力内容を確認してください"

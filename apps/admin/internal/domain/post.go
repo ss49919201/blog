@@ -1,8 +1,8 @@
-// Package post は記事の業務ルールを型と純粋関数で表す。DB・HTTP・現在時刻には触れない。
+// Package domain は管理サイトの業務ルールを型と純粋関数で表す。DB・HTTP・現在時刻には触れない。
 //
-// web と分けているのは、フィールドを非公開にして Parse を通らない値を作れなくするため。
-// ただしゼロ値（Content{} など）は外からも作れるので、使わないこと。
-package post
+// web と分けているのは、フィールドを非公開にして、検証を通らない値を外から作れなくするため。
+// ただしゼロ値（PostContent{} など）は外からも作れるので、使わないこと。
+package domain
 
 import (
 	"fmt"
@@ -10,8 +10,8 @@ import (
 	"time"
 )
 
-// Input は検証前の入力値。
-type Input struct{ Title, Body, PublishedAt string }
+// PostInput は検証前の入力値。
+type PostInput struct{ Title, Body, PublishedAt string }
 
 // Title は空白だけではないタイトル。
 type Title struct{ s string }
@@ -29,16 +29,16 @@ type Body struct{ markdown, html string }
 func (b Body) Markdown() string { return b.markdown }
 func (b Body) HTML() string     { return b.html }
 
-// Content は検証済みの記事の内容。Parse だけが作る。
-type Content struct {
+// PostContent は検証済みの記事の内容。ParsePost だけが作る。
+type PostContent struct {
 	title       Title
 	body        Body
 	publishedAt Date
 }
 
-func (c Content) Title() Title      { return c.title }
-func (c Content) Body() Body        { return c.body }
-func (c Content) PublishedAt() Date { return c.publishedAt }
+func (c PostContent) Title() Title      { return c.title }
+func (c PostContent) Body() Body        { return c.body }
+func (c PostContent) PublishedAt() Date { return c.publishedAt }
 
 // Violation は入力が満たさなかったルール。
 type Violation int
@@ -52,10 +52,10 @@ const (
 // InvalidError は入力の誤りをまとめて返す。
 type InvalidError struct{ Violations []Violation }
 
-func (e *InvalidError) Error() string { return fmt.Sprintf("invalid post: %v", e.Violations) }
+func (e *InvalidError) Error() string { return fmt.Sprintf("invalid input: %v", e.Violations) }
 
-// Parse は入力を検証し、Content に変える。入力の誤りは *InvalidError で返す。
-func Parse(in Input) (Content, error) {
+// ParsePost は入力を検証し、PostContent に変える。入力の誤りは *InvalidError で返す。
+func ParsePost(in PostInput) (PostContent, error) {
 	var vs []Violation
 	title := strings.TrimSpace(in.Title)
 	if title == "" {
@@ -70,11 +70,11 @@ func Parse(in Input) (Content, error) {
 		vs = append(vs, DateInvalid)
 	}
 	if len(vs) > 0 {
-		return Content{}, &InvalidError{vs}
+		return PostContent{}, &InvalidError{vs}
 	}
 	html, err := toHTML(md)
 	if err != nil {
-		return Content{}, fmt.Errorf("render body: %w", err)
+		return PostContent{}, fmt.Errorf("render body: %w", err)
 	}
-	return Content{Title{title}, Body{md, html}, Date{in.PublishedAt}}, nil
+	return PostContent{Title{title}, Body{md, html}, Date{in.PublishedAt}}, nil
 }

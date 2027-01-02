@@ -6,7 +6,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/ss49919201/blog/apps/admin/internal/domain/post"
+	"github.com/ss49919201/blog/apps/admin/internal/domain"
 	"github.com/ss49919201/blog/internal/dbtest"
 )
 
@@ -14,7 +14,7 @@ func TestStoreCreateAndGet(t *testing.T) {
 	ctx := t.Context()
 	s := &store{db: dbtest.Open(t)}
 
-	id, err := s.create(ctx, mustParse(t, post.Input{Title: "題", Body: "**本文**", PublishedAt: "2027-01-01"}))
+	id, err := s.create(ctx, mustParse(t, domain.PostInput{Title: "題", Body: "**本文**", PublishedAt: "2027-01-01"}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -37,7 +37,7 @@ func TestStoreList(t *testing.T) {
 	s := &store{db: dbtest.Open(t)}
 
 	for _, date := range []string{"2026-12-01", "2027-01-01", "2026-12-15"} {
-		if _, err := s.create(ctx, mustParse(t, post.Input{Title: date, Body: "b", PublishedAt: date})); err != nil {
+		if _, err := s.create(ctx, mustParse(t, domain.PostInput{Title: date, Body: "b", PublishedAt: date})); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -58,15 +58,15 @@ func TestStoreUpdate(t *testing.T) {
 	ctx := t.Context()
 	s := &store{db: dbtest.Open(t)}
 
-	id, err := s.create(ctx, mustParse(t, post.Input{Title: "old", Body: "old", PublishedAt: "2026-01-01"}))
+	id, err := s.create(ctx, mustParse(t, domain.PostInput{Title: "old", Body: "old", PublishedAt: "2026-01-01"}))
 	if err != nil {
 		t.Fatal(err)
 	}
-	other, err := s.create(ctx, mustParse(t, post.Input{Title: "other", Body: "other", PublishedAt: "2026-01-01"}))
+	other, err := s.create(ctx, mustParse(t, domain.PostInput{Title: "other", Body: "other", PublishedAt: "2026-01-01"}))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := s.update(ctx, id, mustParse(t, post.Input{Title: "new", Body: "new", PublishedAt: "2027-01-01"})); err != nil {
+	if err := s.update(ctx, id, mustParse(t, domain.PostInput{Title: "new", Body: "new", PublishedAt: "2027-01-01"})); err != nil {
 		t.Fatal(err)
 	}
 
@@ -87,7 +87,7 @@ func TestStoreDelete(t *testing.T) {
 	ctx := t.Context()
 	s := &store{db: dbtest.Open(t)}
 
-	id, err := s.create(ctx, mustParse(t, post.Input{Title: "t", Body: "b", PublishedAt: "2027-01-01"}))
+	id, err := s.create(ctx, mustParse(t, domain.PostInput{Title: "t", Body: "b", PublishedAt: "2027-01-01"}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -106,7 +106,7 @@ func TestStoreNotFound(t *testing.T) {
 	_, getErr := s.get(ctx, "nope")
 	for name, err := range map[string]error{
 		"get":    getErr,
-		"update": s.update(ctx, "nope", mustParse(t, post.Input{Title: "t", Body: "b", PublishedAt: "2027-01-01"})),
+		"update": s.update(ctx, "nope", mustParse(t, domain.PostInput{Title: "t", Body: "b", PublishedAt: "2027-01-01"})),
 		"delete": s.delete(ctx, "nope"),
 	} {
 		if !errors.Is(err, errNotFound) {
@@ -127,14 +127,14 @@ func TestStoreSavesBodyHTML(t *testing.T) {
 		return html
 	}
 
-	id, err := s.create(ctx, mustParse(t, post.Input{Title: "t", Body: "**a**", PublishedAt: "2027-01-01"}))
+	id, err := s.create(ctx, mustParse(t, domain.PostInput{Title: "t", Body: "**a**", PublishedAt: "2027-01-01"}))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if got, want := bodyHTML(id), "<p><strong>a</strong></p>\n"; got != want {
 		t.Errorf("create: got %q, want %q", got, want)
 	}
-	if err := s.update(ctx, id, mustParse(t, post.Input{Title: "t", Body: "~~b~~", PublishedAt: "2027-01-01"})); err != nil {
+	if err := s.update(ctx, id, mustParse(t, domain.PostInput{Title: "t", Body: "~~b~~", PublishedAt: "2027-01-01"})); err != nil {
 		t.Fatal(err)
 	}
 	if got, want := bodyHTML(id), "<p><del>b</del></p>\n"; got != want {
@@ -142,9 +142,9 @@ func TestStoreSavesBodyHTML(t *testing.T) {
 	}
 }
 
-func mustParse(t *testing.T, in post.Input) post.Content {
+func mustParse(t *testing.T, in domain.PostInput) domain.PostContent {
 	t.Helper()
-	c, err := post.Parse(in)
+	c, err := domain.ParsePost(in)
 	if err != nil {
 		t.Fatal(err)
 	}

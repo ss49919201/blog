@@ -7,7 +7,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/ss49919201/blog/apps/admin/internal/domain/post"
+	"github.com/ss49919201/blog/apps/admin/internal/domain"
 )
 
 // errNotFound は対象の記事が存在しないことを表す。
@@ -66,7 +66,7 @@ func (s *store) get(ctx context.Context, id string) (savedPost, error) {
 }
 
 // create は記事を追加し、採番した ID を返す。
-func (s *store) create(ctx context.Context, c post.Content) (string, error) {
+func (s *store) create(ctx context.Context, c domain.PostContent) (string, error) {
 	id := newUUID()
 	if _, err := s.db.ExecContext(ctx,
 		"INSERT INTO posts (id, title, body, body_html, published_at) VALUES (?, ?, ?, ?, ?)",
@@ -78,7 +78,7 @@ func (s *store) create(ctx context.Context, c post.Content) (string, error) {
 }
 
 // update は記事を上書きする。なければ errNotFound。
-func (s *store) update(ctx context.Context, id string, c post.Content) error {
+func (s *store) update(ctx context.Context, id string, c domain.PostContent) error {
 	res, err := s.db.ExecContext(ctx,
 		`UPDATE posts
 		    SET title = ?, body = ?, body_html = ?, published_at = ?,
