@@ -7,7 +7,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/ss49919201/blog/apps/admin/post"
+	"github.com/ss49919201/blog/apps/admin/internal/domain/post"
 )
 
 // errNotFound は対象の記事が存在しないことを表す。

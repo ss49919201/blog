@@ -11,7 +11,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/ss49919201/blog/apps/admin/post"
+	"github.com/ss49919201/blog/apps/admin/internal/domain/post"
 )
 
 //go:embed style.css

@@ -12,7 +12,7 @@ Cloudflare Workers + D1 のブログ。Go で書き、[syumai/workers-go](https:
 - `apps/*/main.go`: Wasm のエントリポイント。D1 を開いてハンドラを起動するだけ
 - `apps/app/web`: 公開サイトのハンドラ、テンプレート、CSS と、公開する記事の取得
 - `apps/admin/web`: 管理サイトのハンドラ、テンプレート、CSS と、記事の読み書き
-- `apps/admin/post`: 記事のルール。入力の検証と Markdown の変換を、DB や HTTP に触れない純粋関数で行う
+- `apps/admin/internal/domain`: 管理サイトの業務ルール。DB や HTTP に触れない型と純粋関数で、モデルごとにパッケージを分けて書く
 - `internal/dbtest`: テスト用のデータベース
 - `migrations`: D1 のスキーマ。2 つのサイトが共有するのはこれだけ
 - `apps/*/cloudflare.config.ts`: Worker の設定

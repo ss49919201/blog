@@ -6,7 +6,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/ss49919201/blog/apps/admin/post"
+	"github.com/ss49919201/blog/apps/admin/internal/domain/post"
 	"github.com/ss49919201/blog/internal/dbtest"
 )
 
