@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"html/template"
 )
 
 var errNotFound = errors.New("post not found")
@@ -13,8 +14,8 @@ var errNotFound = errors.New("post not found")
 type post struct {
 	ID          string
 	Title       string
-	BodyHTML    string // 管理サイトが Markdown から変換した HTML
-	PublishedAt string // YYYY-MM-DD
+	BodyHTML    template.HTML // 管理サイトが変換した HTML。エスケープせずに表示する
+	PublishedAt string        // YYYY-MM-DD
 }
 
 // store は公開サイトに出してよい記事だけを返す。posts テーブルへの書き込みはしない。

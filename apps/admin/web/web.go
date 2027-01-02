@@ -10,6 +10,8 @@ import (
 	"log"
 	"net/http"
 	"time"
+
+	"github.com/ss49919201/blog/apps/admin/internal/domain"
 )
 
 //go:embed style.css
@@ -21,15 +23,16 @@ var templatesHTML string
 var jst = time.FixedZone("JST", 9*60*60)
 
 var templates = template.Must(template.New("").Funcs(template.FuncMap{
-	"css": func() template.CSS { return template.CSS(css) },
-	"jst": formatJST,
+	"css":     func() template.CSS { return template.CSS(css) },
+	"jst":     formatJST,
+	"message": message,
 }).Parse(templatesHTML))
 
 // formData は新規作成・編集フォームの表示内容。
 type formData struct {
 	Action string
-	Input  postInput
-	Errors []string
+	Input  domain.PostInput
+	Errors []domain.Violation
 	Saved  bool
 }
 
@@ -62,7 +65,7 @@ func (h *handler) list(w http.ResponseWriter, r *http.Request) {
 func (h *handler) new(w http.ResponseWriter, r *http.Request) {
 	render(w, http.StatusOK, "new", formData{
 		Action: "/posts",
-		Input:  postInput{PublishedAt: time.Now().In(jst).Format(time.DateOnly)},
+		Input:  domain.PostInput{PublishedAt: time.Now().In(jst).Format(time.DateOnly)},
 	})
 }
 
@@ -71,11 +74,16 @@ func (h *handler) create(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if errs := in.validate(); len(errs) > 0 {
-		render(w, http.StatusBadRequest, "new", formData{Action: "/posts", Input: in, Errors: errs})
+	c, err := domain.ParsePost(in)
+	if invalid, ok := errors.AsType[*domain.InvalidError](err); ok {
+		render(w, http.StatusBadRequest, "new", formData{Action: "/posts", Input: in, Errors: invalid.Violations})
 		return
 	}
-	id, err := h.store.create(r.Context(), in)
+	if err != nil {
+		handleError(w, r, err)
+		return
+	}
+	id, err := h.store.create(r.Context(), c)
 	if err != nil {
 		handleError(w, r, err)
 		return
@@ -91,7 +99,7 @@ func (h *handler) edit(w http.ResponseWriter, r *http.Request) {
 	}
 	render(w, http.StatusOK, "edit", formData{
 		Action: postPath(p.ID),
-		Input:  postInput{Title: p.Title, Body: p.Body, PublishedAt: p.PublishedAt},
+		Input:  domain.PostInput{Title: p.Title, Body: p.Body, PublishedAt: p.PublishedAt},
 		Saved:  r.URL.Query().Get("saved") == "1",
 	})
 }
@@ -102,11 +110,16 @@ func (h *handler) update(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if errs := in.validate(); len(errs) > 0 {
-		render(w, http.StatusBadRequest, "edit", formData{Action: postPath(id), Input: in, Errors: errs})
+	c, err := domain.ParsePost(in)
+	if invalid, ok := errors.AsType[*domain.InvalidError](err); ok {
+		render(w, http.StatusBadRequest, "edit", formData{Action: postPath(id), Input: in, Errors: invalid.Violations})
 		return
 	}
-	if err := h.store.update(r.Context(), id, in); err != nil {
+	if err != nil {
+		handleError(w, r, err)
+		return
+	}
+	if err := h.store.update(r.Context(), id, c); err != nil {
 		handleError(w, r, err)
 		return
 	}
@@ -126,16 +139,16 @@ func postPath(id string) string {
 }
 
 // parseInput はフォームの値を読み取る。読み取れなければ 400 を返して false を返す。
-func parseInput(w http.ResponseWriter, r *http.Request) (postInput, bool) {
+func parseInput(w http.ResponseWriter, r *http.Request) (domain.PostInput, bool) {
 	if err := r.ParseForm(); err != nil {
 		http.Error(w, "Bad Request", http.StatusBadRequest)
-		return postInput{}, false
+		return domain.PostInput{}, false
 	}
-	return postInput{
+	return domain.PostInput{
 		Title:       r.PostForm.Get("title"),
 		Body:        r.PostForm.Get("body"),
 		PublishedAt: r.PostForm.Get("publishedAt"),
-	}.normalize(), true
+	}, true
 }
 
 // formatJST は UTC の ISO 8601 を日本時間の読みやすい形にする。
@@ -166,4 +179,16 @@ func handleError(w http.ResponseWriter, r *http.Request, err error) {
 	}
 	log.Print(err)
 	http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+}
+
+func message(v domain.Violation) string {
+	switch v {
+	case domain.TitleBlank:
+		return "タイトルを入力してください"
+	case domain.BodyBlank:
+		return "本文を入力してください"
+	case domain.DateInvalid:
+		return "公開日を正しく入力してください"
+	}
+	return "入力内容を確認してください"
 }
